@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Register - SK SMSID</title>
+  <style>
+    body{font-family:Arial,system-ui;margin:0;padding:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#f2f7fb}
+    .card{background:#fff;padding:24px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.08);width:360px}
+    h2{margin:0 0 14px}
+    label{display:block;font-size:13px;margin-top:10px;color:#333}
+    input{width:100%;padding:10px;margin-top:6px;border-radius:6px;border:1px solid #cfd8e3;box-sizing:border-box}
+    button{margin-top:16px;padding:10px 14px;border:none;border-radius:8px;background:#0b79d0;color:#fff;font-weight:600;cursor:pointer}
+    .info{margin-top:12px;font-size:13px;color:#2d6a96}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Register</h2>
+    <label>Full name
+      <input id="fullname" placeholder="e.g. S.K Sushanta">
+    </label>
+    <label>Mobile number
+      <input id="mobile" placeholder="10-digit mobile number">
+    </label>
+
+    <button id="registerBtn">Register & Download Word</button>
+
+    <div class="info" id="info"></div>
+    <div style="margin-top:8px"><a href="login.html">Go to Login</a></div>
+  </div>
+
+<script>
+(function(){
+  const btn = document.getElementById('registerBtn');
+  const info = document.getElementById('info');
+
+  function genSMSId(){
+    // SMS + timestamp + 3 random digits -> unique enough
+    const t = Date.now().toString().slice(-6);
+    const r = Math.floor(Math.random()*900 + 100);
+    return 'SMS' + t + r;
+  }
+
+  function saveUser(user){
+    const key = 'sk_users';
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    arr.push(user);
+    localStorage.setItem(key, JSON.stringify(arr));
+  }
+
+  function makeDocAndDownload(user){
+    // Create a simple doc (Word can open plain HTML or text saved with .doc)
+    const html = `
+      <html><head><meta charset="utf-8"><title>Registration</title></head>
+      <body>
+        <h2>SK Bank - Registration</h2>
+        <p><strong>Full name:</strong> ${user.fullName}</p>
+        <p><strong>Mobile:</strong> ${user.mobile}</p>
+        <p><strong>SMS ID:</strong> ${user.smsId}</p>
+        <p><strong>Registered:</strong> ${new Date(user.registeredAt).toLocaleString()}</p>
+      </body></html>
+    `.trim();
+
+    const blob = new Blob([html], {type: 'application/msword'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    // filename uses sms id
+    a.download = `registration_${user.smsId}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  btn.addEventListener('click', ()=>{
+    const full = document.getElementById('fullname').value.trim();
+    const mobile = document.getElementById('mobile').value.trim();
+
+    if(!full){ info.textContent = 'Please enter full name.'; return; }
+    if(!/^\d{10}$/.test(mobile)){ info.textContent = 'Enter a valid 10-digit mobile number.'; return; }
+
+    // generate sms id
+    const smsId = genSMSId();
+    const user = {
+      fullName: full,
+      mobile: mobile,
+      smsId: smsId,
+      registeredAt: Date.now()
+    };
+
+    saveUser(user);
+    makeDocAndDownload(user);
+
+    info.innerHTML = `Registered! Your SMS ID: <strong>${smsId}</strong><br>Use this on the login page.`;
+    // optional: clear inputs
+    document.getElementById('fullname').value = '';
+    document.getElementById('mobile').value = '';
+  });
+})();
+</script>
+</body>
+</html>

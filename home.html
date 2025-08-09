@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Home - Send Message</title>
+  <style>
+    body{font-family:Arial,system-ui;margin:0;padding:20px;background:#f3f7fb}
+    .wrap{max-width:760px;margin:32px auto;background:#fff;padding:22px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+    h2{margin:0 0 12px}
+    .info{font-size:14px;color:#333;margin-bottom:14px}
+    input, textarea{width:100%;padding:10px;border-radius:6px;border:1px solid #cfd8e3;box-sizing:border-box}
+    button{margin-top:12px;padding:10px 14px;border-radius:8px;border:none;background:#0b79d0;color:#fff;font-weight:700}
+    .sent-list{margin-top:20px}
+    .sent-item{background:#f9fbff;padding:10px;border-radius:8px;margin-bottom:8px;border-left:4px solid #0b79d0}
+    .small{font-size:13px;color:#666}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>Send Message (Simulated)</h2>
+    <div id="userInfo" class="info"></div>
+
+    <label>Recipient mobile number
+      <input id="toMobile" placeholder="10-digit number">
+    </label>
+
+    <label style="margin-top:8px">Message
+      <textarea id="message" rows="4" placeholder="Type message here..."></textarea>
+    </label>
+
+    <button id="sendBtn">Send Message</button>
+
+    <div class="sent-list" id="sentList"></div>
+    <div style="margin-top:12px"><a href="login.html">Logout</a></div>
+  </div>
+
+<script>
+(function(){
+  const logged = JSON.parse(localStorage.getItem('sk_logged_in') || 'null');
+  const users = JSON.parse(localStorage.getItem('sk_users') || '[]');
+
+  if(!logged){
+    alert('Not logged in. Please login first.');
+    window.location.href = 'login.html';
+  } else {
+    const user = users.find(u => u.smsId === logged.smsId);
+    if(!user){ alert('User record missing. Please register again.'); localStorage.removeItem('sk_logged_in'); window.location.href='register.html'; }
+    document.getElementById('userInfo').innerHTML = `Logged in as: <strong>${user.fullName}</strong> (SMS ID: <strong>${user.smsId}</strong>)<br><span class="small">Your mobile: ${user.mobile}</span>`;
+  }
+
+  function loadSent(){
+    const key = 'sk_sent_messages';
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    const list = document.getElementById('sentList');
+    list.innerHTML = '<h4>Sent Messages (simulated)</h4>';
+    if(arr.length===0){ list.innerHTML += '<div class="small">No messages sent yet.</div>'; return; }
+    arr.slice().reverse().forEach(it=>{
+      const d = new Date(it.sentAt);
+      const div = document.createElement('div');
+      div.className = 'sent-item';
+      div.innerHTML = `<div><strong>To:</strong> ${it.to}<span style="float:right" class="small">${d.toLocaleString()}</span></div><div class="small">${it.text}</div>`;
+      list.appendChild(div);
+    });
+  }
+
+  document.getElementById('sendBtn').addEventListener('click', ()=>{
+    const to = document.getElementById('toMobile').value.trim();
+    const text = document.getElementById('message').value.trim();
+
+    if(!/^\d{10}$/.test(to)){ alert('Enter valid 10-digit recipient number'); return; }
+    if(!text){ alert('Enter message text'); return; }
+
+    // simulate send: save to localStorage
+    const key = 'sk_sent_messages';
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    arr.push({
+      fromSmsId: logged.smsId,
+      fromMobile: users.find(u=>u.smsId===logged.smsId).mobile,
+      to: to,
+      text: text,
+      sentAt: Date.now()
+    });
+    localStorage.setItem(key, JSON.stringify(arr));
+    alert('Message simulated as sent.');
+    document.getElementById('toMobile').value = '';
+    document.getElementById('message').value = '';
+    loadSent();
+  });
+
+  loadSent();
+})();
+</script>
+</body>
+</html>
